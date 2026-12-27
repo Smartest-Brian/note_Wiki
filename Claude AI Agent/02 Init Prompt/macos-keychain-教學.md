@@ -21,11 +21,11 @@ Keychain 是 macOS 內建的加密憑證儲存系統，本身受你的登入密�
 ## 二、存入密鑰
 
 ```bash
-security add-generic-password -a "$USER" -s "telegram-bot-token" -w "你的Bot Token"
-security add-generic-password -a "$USER" -s "telegram-chat-id" -w "你的Chat ID"
+security add-generic-password -a "$USER" -s "telegram-bot-token" -w
+security add-generic-password -a "$USER" -s "telegram-chat-id" -w
 ```
 
-執行後這兩筆資料就加密存在 Keychain 裡，**不會**出現在任何檔案、shell history 以外的地方（建議存完後清一下 shell history，見第七節）。
+請一次執行一行。`-w` 放在最後且不帶值時，會提示你輸入密鑰（要輸入兩次，畫面不會顯示），貼上後按 Enter 即可。這樣明文不會進入 shell history；若以前曾把明文寫在指令裡，見第七節清除。
 
 > 如果同一個 `-s` 名稱已經存在，這行指令會報錯 `SecKeychainAddGenericPassword: already exists`。要更新請看第五節。
 
@@ -59,11 +59,11 @@ Keychain 不支援「覆蓋寫入」，要嘛用 `-U` 參數就地更新，要�
 
 ```bash
 # 方法一：就地更新（推薦）
-security add-generic-password -a "$USER" -s "telegram-bot-token" -w "新的token" -U
+security add-generic-password -a "$USER" -s "telegram-bot-token" -U -w
 
 # 方法二：先刪除再新增
 security delete-generic-password -a "$USER" -s "telegram-bot-token"
-security add-generic-password -a "$USER" -s "telegram-bot-token" -w "新的token"
+security add-generic-password -a "$USER" -s "telegram-bot-token" -w
 ```
 
 ---
@@ -77,28 +77,41 @@ security delete-generic-password -a "$USER" -s "telegram-chat-id"
 
 ---
 
-## 七、存完密鑰後清一下 shell history（重要）
+## 七、避免密鑰留在 shell history（重要）
 
-因為指令本身包含明文 token，會被記錄在 shell 的歷史紀錄檔（`~/.zsh_history` 或 `~/.bash_history`）裡，建議：
+### 1. 存入時不要把明文打在指令裡（根本解法）
+
+照第二節把 `-w` 放在**最後面且不帶值**，密鑰改在提示後輸入，history 裡只會有指令，不會有 token。
+
+### 2. 如果之前已經用 `-w "明文"` 存過
+
+zsh 的 `history` 不支援 bash 的 `history -d` 和 `history -c`，要直接刪除歷史檔裡的紀錄：
+
+1. **先關閉所有終端機視窗**（視窗關閉時才會把 history 寫入檔案，沒關的話之後又會寫回去）。
+2. 開一個新視窗，執行：
 
 ```bash
-# 找出剛剛那幾行
-history | tail -5
+# Delete every history line that contains the command
+LC_ALL=C sed -i '' '/add-generic-password/d' ~/.zsh_history ~/.zsh_sessions/*.history*(N)
 
-# 刪除特定行號（zsh 範例，數字換成實際行號）
-history -d 1234
-
-# 或比較簡單粗暴：直接清空當前 session 的 history
-history -c
+# Verify: every count should be 0
+grep -c 'add-generic-password' ~/.zsh_history ~/.zsh_sessions/*.history*(N)
 ```
 
-如果你用的是 zsh 且想避免以「空白開頭的指令」被記錄，可以在 `~/.zshrc` 加：
+> `~/.zsh_sessions/` 是 macOS 內建 Terminal 為每個視窗另存的 history，只清 `~/.zsh_history` 會漏掉。
+> 若使用 VS Code、Warp 等其他終端機，它們可能另有自己的歷史紀錄，需在該 app 內清除。
+
+3. 如果 token 可能已被別人看到（例如歷史檔有同步或備份），請用 @BotFather 的 `/revoke` 換新 token，再照第五節更新。
+
+### 3. 額外保險：空白開頭的指令不記錄
+
+在 `~/.zshrc` 加：
 
 ```bash
 setopt HIST_IGNORE_SPACE
 ```
 
-之後在指令前面加一個空白（` security add-generic-password ...`）就不會被記進 history。
+之後在指令前面加一個空白，就不會寫進歷史檔。
 
 ---
 
@@ -198,8 +211,8 @@ chmod 600 ~/Library/Application\ Support/Claude/claude_desktop_config.json
 ## 十一、指令總覽（速查）
 
 ```bash
-# 存入
-security add-generic-password -a "$USER" -s "SERVICE_NAME" -w "值"
+# 存入（執行後依提示輸入密鑰）
+security add-generic-password -a "$USER" -s "SERVICE_NAME" -w
 
 # 查屬性（不顯示明文）
 security find-generic-password -a "$USER" -s "SERVICE_NAME"
@@ -207,8 +220,8 @@ security find-generic-password -a "$USER" -s "SERVICE_NAME"
 # 查明文
 security find-generic-password -a "$USER" -s "SERVICE_NAME" -w
 
-# 更新
-security add-generic-password -a "$USER" -s "SERVICE_NAME" -w "新值" -U
+# 更新（執行後依提示輸入新密鑰）
+security add-generic-password -a "$USER" -s "SERVICE_NAME" -U -w
 
 # 刪除
 security delete-generic-password -a "$USER" -s "SERVICE_NAME"

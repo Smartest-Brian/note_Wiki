@@ -88,7 +88,6 @@ $ brew install --cask postman
 $ brew install --cask sourcetree
 $ brew install --cask docker-desktop
 $ brew install --cask sublime-text
-$ brew install --cask antigravity
 $ brew install --cask dbeaver-community
 
 # 有訂閱的
@@ -96,7 +95,6 @@ $ brew install --cask setapp
 $ brew install --cask nordvpn
 $ brew install --cask parallels
 $ brew install --cask pycharm
-$ brew install --cask jetbrains-rider
 
 # 字體
 # JetBrains Mono，等同於官網下載解壓縮後用「字體簿 (Font Book)」安裝 .ttf 檔案
@@ -120,7 +118,7 @@ brew install --cask raycast rectangle google-chrome warp visual-studio-code post
 # 一次安裝全部（懶人版）選配
 
 ```bash
-brew install --cask antigravity parallels logi-options-plus pycharm jetbrains-rider
+brew install --cask parallels logi-options-plus pycharm
 ```
 
 # Remove Casks

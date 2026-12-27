@@ -230,9 +230,11 @@ macOS 上的密鑰不落地存放於任何檔案，而是存進系統的 **Keych
 ### 5.1 密鑰已存入 Keychain
 使用者需於 Terminal 手動執行（Claude 不需、也不應重複執行）：
 ```bash
-security add-generic-password -a "$USER" -s "telegram-bot-token" -w "你的token"
-security add-generic-password -a "$USER" -s "telegram-chat-id" -w "你的chat id"
+security add-generic-password -a "$USER" -s "telegram-bot-token" -w
+security add-generic-password -a "$USER" -s "telegram-chat-id" -w
 ```
+請一次執行一行，`-w` 後面不要帶值，執行後依提示輸入密鑰（要輸入兩次，
+畫面不會顯示），避免明文留在 shell history。
 若 Claude 檢查 Keychain 發現這兩筆密碼尚未建立，必須停止 Telegram 機制的
 建置並告知使用者先完成上述步驟，不得詢問使用者要不要直接貼明文。
 
