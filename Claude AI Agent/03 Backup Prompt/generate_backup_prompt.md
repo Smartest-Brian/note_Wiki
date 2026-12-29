@@ -4,7 +4,7 @@
 VM 上的程式必須和附錄完全相同才可以執行，不同就停下來告訴使用者。
 
 - 使用方式：把本檔全文貼給這台電腦的 Claude，或請 Claude 讀取本檔。
-- 本檔版本：2026-12-28。請以使用者自己保存的這份為準，不要改用 VM 上的 Prompt A。
+- 本檔版本：2026-12-30。請以使用者自己保存的這份為準，不要改用 VM 上的 Prompt A。
 
 ---
 
@@ -15,8 +15,8 @@ VM 上的程式必須和附錄完全相同才可以執行，不同就停下來�
 
 ```bash
 shasum -a 256 -c <<EOF
-4cc7c4325ed7e07796e3d8b3f1bebc7759e9015234e7444c0263924d86b59c74  $HOME/claude-workspace/dev/init-prompt/build_backup.py
-eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875  $HOME/claude-workspace/dev/init-prompt/restore_guide.md
+6842080e11a2fdd831a3d21da3d2884387df33efdb3102ffd4bf6a6196234e40  $HOME/claude-workspace/dev/init-prompt/build_backup.py
+a61eb43a93635820ca652ed332a3173ceed864d5e537da538208843251978f70  $HOME/claude-workspace/dev/init-prompt/restore_guide.md
 EOF
 ```
 
@@ -55,11 +55,11 @@ EOF
 | 長記憶（工具與開發專案） | `.claude/memory/dev.md`、`.claude/memory/line-sticker.md` |
 | 自動記憶（工作偏好） | `~/.claude/projects/-Users-{帳號}/memory/*.md` |
 | 密鑰 wrapper（不含密鑰） | `.claude/wrappers/*.sh` |
-| 所有專案 | `dev/` 全部原始碼、README、`requirements.txt`、`requirements.lock.txt`、`package-lock.json`、`setup.sh` |
+| agent 使用的程式 | `dev/` 全部原始碼、README、`requirements.txt`、`requirements.lock.txt`、`package-lock.json`、`setup.sh` |
 | 短記憶機制 | `dev/short-memory/`、每日清除排程、`settings.json` 的 hook 設定 |
 | 其他主題的架構範本 | `dev/init-prompt/templates/`（travel、stock、general、gadget、規則異動紀錄、空持股檔） |
 | 個人 skill | `~/.claude/skills/` 底下使用者建立的全部 skill |
-| 排程 | `~/Library/LaunchAgents/com.claudeworkspace.*.plist` |
+| 排程 | `~/Library/LaunchAgents/com.claudeworkspace.*.plist`（執行 `projects/` 程式的除外） |
 | 說明 | `~/claude-workspace/README.md` |
 
 ### 不包含
@@ -71,6 +71,7 @@ EOF
 | 短記憶內容、行程筆記、規則異動紀錄 | 會自動清除，或只供本機查詢 |
 | `logs/`、`outbox/`、可重抓的 `data/` | 日誌、一次性檔案、可重新下載 |
 | 貼圖圖檔 | 二進位檔，**無法重抓，需要時另外備份** |
+| `projects/` 獨立專案與它們的排程 | 不屬於 agent 能力，存在 GitHub 私有 repo |
 | `.venv`、`node_modules`、字型檔、快取 | 由 `dev/setup.sh` 重建或下載 |
 
 ---
@@ -81,7 +82,7 @@ EOF
 
 ### build_backup.py
 
-SHA-256：`4cc7c4325ed7e07796e3d8b3f1bebc7759e9015234e7444c0263924d86b59c74`
+SHA-256：`6842080e11a2fdd831a3d21da3d2884387df33efdb3102ffd4bf6a6196234e40`
 
 ````python
 #!/usr/bin/env python3
@@ -187,7 +188,9 @@ def sections():
     skills = HOME / ".claude/skills"
     yield "個人 skill", [f for d in sorted(skills.iterdir())
                        if d.is_dir() and d.name not in SKIP_SKILLS for f in walk(d)]
-    yield "launchd 排程", sorted((HOME / "Library/LaunchAgents").glob("com.claudeworkspace.*.plist"))
+    # Schedules that run code in projects/ are backed up with those projects, not here.
+    yield "launchd 排程", [f for f in sorted((HOME / "Library/LaunchAgents").glob("com.claudeworkspace.*.plist"))
+                         if "/claude-workspace/projects/" not in f.read_text(encoding="utf-8")]
     yield "README", [WS / "README.md"]
 
 
@@ -316,7 +319,7 @@ if __name__ == "__main__":
 
 ### restore_guide.md
 
-SHA-256：`eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875`
+SHA-256：`a61eb43a93635820ca652ed332a3173ceed864d5e537da538208843251978f70`
 
 ````markdown
 ## 還原後的架構
@@ -329,8 +332,9 @@ SHA-256：`eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875`
 | 行程筆記 | `.claude/memory/travel-trips/`，一趟一檔，行程結束隔天刪除 |
 | skill | `~/.claude/skills/`：記錄、密鑰設定、備份，以及日本旅遊、餐廳、社群與 YouTube 搜尋 |
 | 程式 | `dev/`，索引在 `.claude/memory/dev.md`，用法在各專案 README |
+| 獨立專案 | `projects/`，寫出來的專案（股票相關、LINE 貼圖等），各自用 git；不在備份內 |
 | 密鑰 | 只在 macOS Keychain，由 `.claude/wrappers/` 取用 |
-| 排程 | `~/Library/LaunchAgents/com.claudeworkspace.*.plist`：清理、新聞摘要、持股告警、登入提醒 |
+| 排程 | `~/Library/LaunchAgents/com.claudeworkspace.*.plist`：清理與登入提醒（專案的排程不在備份內） |
 
 ## 排除項
 
@@ -342,6 +346,7 @@ SHA-256：`eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875`
 | `data/`、`logs/`、`outbox/` | 可重抓、累積日誌或一次性檔案 |
 | 持股紀錄 `data/stock/portfolio/` | 個資，由使用者重新提供 |
 | `data/line-sticker/` 圖檔 | 二進位檔，**無法重抓，需要時另外備份** |
+| `projects/` 獨立專案與它們的排程 | 不屬於 agent 能力，存在 GitHub 私有 repo，還原時用 `run_github.sh clone` 取回；清單見 `.claude/memory/dev.md` |
 | `.venv`、`node_modules`、字型檔 | 由 `dev/setup.sh` 重建或下載 |
 | `settings.json` 其他設定、`claude_desktop_config.json`、Chrome 登入狀態 | 依新電腦重新設定 |
 
@@ -358,7 +363,7 @@ SHA-256：`eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875`
    顯示 `skipped` 的是新電腦上已存在的檔案，逐一比對後再決定是否覆寫；`--force` 會覆寫全部。
 3. 建立資料夾與空日誌：
    ```bash
-   cd ~/claude-workspace && mkdir -p logs/archive outbox .claude/memory/short .claude/memory/travel-trips {{DATA_DIRS}}
+   cd ~/claude-workspace && mkdir -p logs/archive outbox projects .claude/memory/short .claude/memory/travel-trips {{DATA_DIRS}}
    touch logs/activity_log.jsonl
    ```
 4. 放入沒有備份內容的檔案範本（travel、stock 等 memory、規則異動紀錄、空的持股檔），已存在的不覆寫：
@@ -372,7 +377,7 @@ SHA-256：`eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875`
    ```
 7. ⚠️ 由**使用者**在自己的 Terminal 輸入密鑰（不要貼給 Claude）：
    ```bash
-   for name in telegram-bot-token telegram-chat-id telegram-bot-token-cron telegram-chat-id-cron; do
+   for name in telegram-bot-token telegram-chat-id telegram-bot-token-cron telegram-chat-id-cron github-token; do
      echo "$name"; security add-generic-password -a "$USER" -s "$name" -w
    done
    claude setup-token
@@ -384,7 +389,8 @@ SHA-256：`eba3c292549c2983e45d5e66d25098d60b47ece842f4524796c2f495c6676875`
    ```
 9. 測試：兩個 Telegram wrapper 各送一則訊息；每個排程用 `launchctl kickstart` 執行一次，檢查 `logs/*.err.log`。
 10. 選用：依 `dev/claude-in-chrome/README.md` 設定 Chrome；依 `secret-setup` skill 設定 Claude Desktop；
-    請使用者重新提供持股與行程；執行 `dev/stock-*` 重抓資料。
+    請使用者重新提供持股與行程；用 `.claude/wrappers/run_github.sh list` 查看獨立專案，
+    逐一 `run_github.sh clone {專案}` 取回 `projects/`，    執行各自的 `setup.sh`，有 `launchd/` 的依 README 載入排程。
 11. 開一個新對話，確認規則、skill 與短記憶都有作用，再向使用者回報完成與未完成的項目。
 ````
 
