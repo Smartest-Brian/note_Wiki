@@ -16,7 +16,7 @@ VM 上的程式必須和附錄完全相同才可以執行，不同就停下來�
 ```bash
 shasum -a 256 -c <<EOF
 6842080e11a2fdd831a3d21da3d2884387df33efdb3102ffd4bf6a6196234e40  $HOME/claude-workspace/dev/init-prompt/build_backup.py
-a61eb43a93635820ca652ed332a3173ceed864d5e537da538208843251978f70  $HOME/claude-workspace/dev/init-prompt/restore_guide.md
+7b1d3895111f2adbd7c321937650eddf95919450cd94f081147959209f3d97f6  $HOME/claude-workspace/dev/init-prompt/restore_guide.md
 EOF
 ```
 
@@ -319,7 +319,7 @@ if __name__ == "__main__":
 
 ### restore_guide.md
 
-SHA-256：`a61eb43a93635820ca652ed332a3173ceed864d5e537da538208843251978f70`
+SHA-256：`7b1d3895111f2adbd7c321937650eddf95919450cd94f081147959209f3d97f6`
 
 ````markdown
 ## 還原後的架構
@@ -334,7 +334,7 @@ SHA-256：`a61eb43a93635820ca652ed332a3173ceed864d5e537da538208843251978f70`
 | 程式 | `dev/`，索引在 `.claude/memory/dev.md`，用法在各專案 README |
 | 獨立專案 | `projects/`，寫出來的專案（股票相關、LINE 貼圖等），各自用 git；不在備份內 |
 | 密鑰 | 只在 macOS Keychain，由 `.claude/wrappers/` 取用 |
-| 排程 | `~/Library/LaunchAgents/com.claudeworkspace.*.plist`：清理與登入提醒（專案的排程不在備份內） |
+| 排程 | `~/Library/LaunchAgents/com.claudeworkspace.*.plist`：清理、到期提醒與排程健康檢查（專案的排程不在備份內） |
 
 ## 排除項
 
